@@ -47,18 +47,51 @@ class DeviceLocationService {
   }
 
   /// بثّ لحظي لموقع الجهاز. يتوقف البث تلقائيًا عند إلغاء الاشتراك.
+  /// يستمر البثّ والتطبيق مصغّر أو الشاشة مقفلة: خدمة أمامية بإشعار على أندرويد،
+  /// ووضع خلفية على iOS — حتى لا يسقط المندوب من ترشيح الطلبات أثناء القيادة.
   Stream<Position> watchPosition({
     int distanceFilterMeters = defaultDistanceFilterMeters,
   }) {
     return Geolocator.getPositionStream(
-      locationSettings: LocationSettings(
-        accuracy: LocationAccuracy.high,
-        distanceFilter: distanceFilterMeters,
-      ),
+      locationSettings: _backgroundLocationSettings(distanceFilterMeters),
     ).handleError((Object e, StackTrace st) {
       // لا نُسقط الاشتراك: الأخطاء العابرة (فقدان الإشارة) شائعة أثناء القيادة.
       debugPrint('DeviceLocationService stream error: $e\n$st');
     });
+  }
+
+  /// إعدادات تتبّع تعمل في الخلفية، خاصة بكل منصّة.
+  LocationSettings _backgroundLocationSettings(int distanceFilterMeters) {
+    switch (defaultTargetPlatform) {
+      case TargetPlatform.android:
+        return AndroidSettings(
+          accuracy: LocationAccuracy.high,
+          distanceFilter: distanceFilterMeters,
+          // خدمة أمامية بإشعار دائم تُبقي النظام من قتل البثّ في الخلفية.
+          foregroundNotificationConfig: const ForegroundNotificationConfig(
+            notificationTitle: 'سديم كابتن — وضع التوصيل',
+            notificationText: 'يتم تتبّع موقعك لإسناد الطلبات القريبة إليك.',
+            enableWakeLock: true,
+            setOngoing: true,
+          ),
+        );
+      case TargetPlatform.iOS:
+      case TargetPlatform.macOS:
+        return AppleSettings(
+          accuracy: LocationAccuracy.high,
+          distanceFilter: distanceFilterMeters,
+          activityType: ActivityType.automotiveNavigation,
+          // لا يوقف النظام التحديثات تلقائيًا، ويظهر مؤشر الموقع الأزرق للمستخدم.
+          pauseLocationUpdatesAutomatically: false,
+          showBackgroundLocationIndicator: true,
+          allowBackgroundLocationUpdates: true,
+        );
+      default:
+        return LocationSettings(
+          accuracy: LocationAccuracy.high,
+          distanceFilter: distanceFilterMeters,
+        );
+    }
   }
 
   /// آخر موقع معروف، لعرض شيء فوري قبل وصول أول تحديث من البث.

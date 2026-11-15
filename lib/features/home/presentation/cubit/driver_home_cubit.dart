@@ -27,9 +27,22 @@ class DriverHomeCubit extends Cubit<DriverHomeState> {
   Timer? _pollTimer;
   StreamSubscription<Position>? _positionSub;
 
-  /// البث يصدر كل 10 أمتار، لكن لا نرسل للخادم أكثر من مرة كل 5 ثوانٍ.
-  static const Duration _telemetryInterval = Duration(seconds: 5);
+  /// وتيرة الإرسال للخادم تتكيّف مع الحالة: السائق المنفّذ لطلب يُتابَع عن قرب
+  /// (كل 20 ثانية لأن الزبون يراقبه على الخريطة)، والفاضي يكفيه كل دقيقة ليبقى
+  /// ضمن ترشيح الطلبات (عتبة الخادم 5 دقائق). هذا يخفّف الحمل كثيرًا مع آلاف السائقين.
+  static const Duration _activeOrderInterval = Duration(seconds: 20);
+  static const Duration _idleInterval = Duration(seconds: 60);
   DateTime? _lastTelemetryAt;
+
+  /// الفاصل المطلوب بين إرسالين، حسب وجود طلب نشط من عدمه.
+  Duration get _telemetryInterval =>
+      state.activeOrder != null ? _activeOrderInterval : _idleInterval;
+
+  /// نبضة فحص محلية كل 10 ثوانٍ (بلا شبكة): ترسل الموقع إن مرّ الفاصل المطلوب منذ
+  /// آخر إرسال، حتى لو كان السائق واقفًا ثابتًا — فالبثّ وحده صامت بلا حركة،
+  /// والخادم يستبعد من لم يُحدّث موقعه منذ 5 دقائق من ترشيح الطلبات.
+  static const Duration _heartbeatTick = Duration(seconds: 10);
+  Timer? _heartbeatTimer;
 
   DriverHomeCubit({
     ProfileRepository? profileRepository,
@@ -327,11 +340,44 @@ class DriverHomeCubit extends Cubit<DriverHomeState> {
       if (isClosed) return;
       _emitPosition(position);
     });
+
+    _startLocationHeartbeat();
+  }
+
+  /// يرسل آخر موقع معروف عند استحقاق الفاصل حتى عند ثبات السائق،
+  /// حتى لا يسقط من ترشيح الطلبات. البثّ وحده لا يكفي لأنه صامت بلا حركة.
+  void _startLocationHeartbeat() {
+    _heartbeatTimer?.cancel();
+    _heartbeatTimer = Timer.periodic(_heartbeatTick, (_) {
+      if (isClosed || state.profile?.isOnline != true) return;
+      // لا نرسل إلا إذا مرّ الفاصل المطلوب منذ آخر إرسال (حركةً كان أو نبضة).
+      if (_lastTelemetryAt != null &&
+          DateTime.now().difference(_lastTelemetryAt!) < _telemetryInterval) {
+        return;
+      }
+      final lat = state.driverLat;
+      final lng = state.driverLng;
+      if (lat == null || lng == null) return;
+      final heading = state.driverHeading;
+      unawaited(
+        updateLocation(
+          lat,
+          lng,
+          // الخادم يقبل 0..360 فقط؛ غير ذلك يعني أن الاتجاه غير معروف.
+          heading: heading != null && heading >= 0 && heading <= 360
+              ? heading
+              : null,
+        ),
+      );
+      _lastTelemetryAt = DateTime.now();
+    });
   }
 
   Future<void> stopLocationTracking() async {
     await _positionSub?.cancel();
     _positionSub = null;
+    _heartbeatTimer?.cancel();
+    _heartbeatTimer = null;
     _lastTelemetryAt = null;
   }
 
@@ -466,6 +512,7 @@ class DriverHomeCubit extends Cubit<DriverHomeState> {
   @override
   Future<void> close() {
     _pollTimer?.cancel();
+    _heartbeatTimer?.cancel();
     _positionSub?.cancel();
     return super.close();
   }

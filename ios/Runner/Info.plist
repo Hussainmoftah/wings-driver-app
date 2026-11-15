@@ -70,5 +70,13 @@
 	<string>نحتاج الكاميرا لتصوير الطلب في الكيس عند تسليمه للزبون، إثباتاً لتسليمه سليماً.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>نحتاج إلى موقعك لعرض مسار التوصيل وإظهار موقعك للزبون أثناء تنفيذ الطلب.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>نحتاج إلى موقعك حتى والتطبيق في الخلفية لإسناد الطلبات القريبة إليك ومتابعة التوصيل أثناء القيادة.</string>
+	<key>NSLocationAlwaysUsageDescription</key>
+	<string>نحتاج إلى موقعك حتى والتطبيق في الخلفية لإسناد الطلبات القريبة إليك ومتابعة التوصيل أثناء القيادة.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+	</array>
 </dict>
 </plist>

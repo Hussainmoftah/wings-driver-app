@@ -2,6 +2,11 @@
     <!-- يحتاج تطبيق المندوب إلى الموقع لبث مكانه أثناء التوصيل. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <!-- بثّ الموقع والتطبيق مصغّر أو الشاشة مقفلة (خدمة أمامية من نوع الموقع). -->
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
