@@ -72,7 +72,7 @@ class _ActiveDeliveryCardState extends State<ActiveDeliveryCard> {
                 _chip('عدة مطاعم', p.navySoft, p.navyInk),
               ],
               const Spacer(),
-              Text('أجرك ${_money(o.deliveryFee)} د.ل', style: _t(15, p.successText, weight: FontWeight.w700)),
+              Text('أرباحك ${_money(o.deliveryFee)} د.ل', style: _t(15, p.successText, weight: FontWeight.w700)),
             ],
           ),
           const SizedBox(height: 12),
@@ -136,7 +136,7 @@ class _ActiveDeliveryCardState extends State<ActiveDeliveryCard> {
             ),
             const SizedBox(width: 8),
             o.amountToCollect > 0
-                ? _chip('حصّل ${_money(o.amountToCollect)}', p.cashSoft, p.cashText)
+                ? _chip('استلم ${_money(o.amountToCollect)}', p.cashSoft, p.cashText)
                 : _chip('مدفوع مسبقاً', p.successSoft, p.successText),
           ],
         ),
@@ -164,7 +164,7 @@ class _ActiveDeliveryCardState extends State<ActiveDeliveryCard> {
           ),
           child: Column(
             children: [
-              Text('حصّل من الزبون نقداً', style: _t(16, p.cashText, weight: FontWeight.w700)),
+              Text('استلم من الزبون نقداً', style: _t(16, p.cashText, weight: FontWeight.w700)),
               Text('${_money(o.amountToCollect)} د.ل', style: _t(44, p.cashText, weight: FontWeight.w800, height: 1.2)),
               Text('الطلب ${_money(o.subtotal - o.discount)} + التوصيل ${_money(o.deliveryFee)}', style: _t(15, p.body)),
             ],
@@ -179,7 +179,7 @@ class _ActiveDeliveryCardState extends State<ActiveDeliveryCard> {
               Icon(Icons.verified_rounded, color: p.successText),
               const SizedBox(width: 10),
               Expanded(
-                child: Text('الطلب مدفوع مسبقاً، لا تحصّل أي مبلغ', style: _t(16, p.successText, weight: FontWeight.w800)),
+                child: Text('الطلب مدفوع مسبقاً، لا تستلم أي مبلغ', style: _t(16, p.successText, weight: FontWeight.w800)),
               ),
             ],
           ),

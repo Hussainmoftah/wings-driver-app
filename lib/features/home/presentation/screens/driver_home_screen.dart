@@ -435,22 +435,27 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                       ),
                     ),
                     const SizedBox(width: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 1,
-                      ),
-                      decoration: BoxDecoration(
-                        color: SColors.emerald500.withValues(alpha: 0.25),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: const Text(
-                        'أسرع مسار',
-                        style: TextStyle(
-                          color: SColors.emerald400,
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          fontFamily: 'Tajawal',
+                    // الشارة تنضغط قبل المسافة لو ضاق الشريط
+                    Flexible(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 1,
+                        ),
+                        decoration: BoxDecoration(
+                          color: SColors.emerald500.withValues(alpha: 0.25),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: const Text(
+                          'أسرع مسار',
+                          style: TextStyle(
+                            color: SColors.emerald400,
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            fontFamily: 'Tajawal',
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ),
@@ -829,7 +834,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
           children: [
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Text('فلوسي', style: TextStyle(fontFamily: 'Tajawal', fontSize: 22, fontWeight: FontWeight.w800, color: context.dp.ink)),
+              child: Text('محفظتي', style: TextStyle(fontFamily: 'Tajawal', fontSize: 22, fontWeight: FontWeight.w800, color: context.dp.ink)),
             ),
             const SizedBox(height: 14),
             DriverWalletCards(
@@ -854,13 +859,13 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
               ),
               child: Column(
                 children: [
-                  row('الكاش اللي حصّلته', money(state.codCustody)),
+                  row('الكاش اللي استلمته', money(state.codCustody)),
                   Divider(height: 1, color: context.dp.line),
-                  row('أجري من التوصيل', '− ${money(state.todayEarnings)}', valueColor: context.dp.successText),
+                  row('أرباحك من التوصيل', '− ${money(state.todayEarnings)}', valueColor: context.dp.successText),
                   Divider(height: 1, color: context.dp.line),
                   owesDriver
-                      ? row('مستحق لي من الشركة', money(state.payoutDue), strong: true, valueColor: context.dp.successText)
-                      : row('المطلوب توريده', money(state.requiredRemittance), strong: true),
+                      ? row('مستحق لك من الشركة', money(state.payoutDue), strong: true, valueColor: context.dp.successText)
+                      : row('العهدة', money(state.requiredRemittance), strong: true),
                 ],
               ),
             ),
@@ -876,7 +881,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'التسوية تتم مع محاسب السائقين: تورّد له المبلغ المطلوب أو يصرفلك المستحق، ويتصفر الرصيد هنا بعد تسجيلها.',
+                      'التسوية تتم مع محاسب السائقين: تسلّمه العهدة أو يصرفلك المستحق، ويتصفر الرصيد هنا بعد تسجيلها.',
                       style: TextStyle(fontFamily: 'Tajawal', fontSize: 15, height: 1.6, color: context.dp.navyInk),
                     ),
                   ),
@@ -1281,7 +1286,9 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
           ElevatedButton(
             onPressed: () async {
               final nav = Navigator.of(context);
+              final cubit = context.read<DriverHomeCubit>();
               Navigator.pop(ctx);
+              await cubit.beginLogout();
               await _authRepository.logout();
               nav.pushAndRemoveUntil(
                 MaterialPageRoute(builder: (_) => const DriverLoginScreen()),

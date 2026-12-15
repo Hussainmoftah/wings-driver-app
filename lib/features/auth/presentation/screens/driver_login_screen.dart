@@ -26,7 +26,7 @@ class DriverLoginScreen extends StatefulWidget {
 
 class _DriverLoginScreenState extends State<DriverLoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController();
+  final _phoneController = TextEditingController();
   final _passwordController = TextEditingController();
 
   late final AuthRepository _authRepository;
@@ -43,7 +43,7 @@ class _DriverLoginScreenState extends State<DriverLoginScreen> {
 
   @override
   void dispose() {
-    _emailController.dispose();
+    _phoneController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
@@ -58,7 +58,7 @@ class _DriverLoginScreenState extends State<DriverLoginScreen> {
 
     try {
       await _authRepository.login(
-        _emailController.text.trim(),
+        _phoneController.text.trim(),
         _passwordController.text,
       );
 
@@ -71,7 +71,7 @@ class _DriverLoginScreenState extends State<DriverLoginScreen> {
     } on UnauthorizedException {
       if (mounted) {
         setState(() {
-          _errorMessage = 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+          _errorMessage = 'رقم الهاتف أو كلمة المرور غير صحيحة.';
         });
       }
     } on ForbiddenException catch (e) {
@@ -233,18 +233,25 @@ class _DriverLoginScreenState extends State<DriverLoginScreen> {
             ),
             const SizedBox(height: 18),
           ],
-          _label('البريد الإلكتروني'),
+          _label('رقم الهاتف'),
           TextFormField(
-            controller: _emailController,
-            keyboardType: TextInputType.emailAddress,
+            controller: _phoneController,
+            keyboardType: TextInputType.phone,
             textDirection: TextDirection.ltr,
             textInputAction: TextInputAction.next,
             style: TextStyle(fontFamily: 'Tajawal', fontSize: 17, color: _ink),
-            decoration: _fieldDecoration(hint: 'driver@sadeem.ly'),
+            autofillHints: const [AutofillHints.telephoneNumber],
+            inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9+ ]'))],
+            decoration: _fieldDecoration(hint: '09XXXXXXXX'),
             validator: (v) {
               final value = v?.trim() ?? '';
-              if (value.isEmpty) return 'اكتب بريدك الإلكتروني';
-              if (!value.contains('@')) return 'البريد الإلكتروني غير صحيح';
+              if (value.isEmpty) return 'اكتب رقم هاتفك';
+              // يقبل 09XXXXXXXX أو 9XXXXXXXX أو ‎+218 / 00218 قبله
+              var digits = value.replaceAll(RegExp(r'\D'), '');
+              if (digits.startsWith('00218')) digits = digits.substring(5);
+              if (digits.startsWith('218')) digits = digits.substring(3);
+              if (digits.length == 9) digits = '0$digits';
+              if (!RegExp(r'^09\d{8}$').hasMatch(digits)) return 'رقم الهاتف غير صحيح';
               return null;
             },
           ),

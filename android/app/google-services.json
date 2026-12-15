@@ -1,21 +1,21 @@
 {
   "project_info": {
-    "project_number": "27346511893",
-    "project_id": "sadeem-food-test",
-    "storage_bucket": "sadeem-food-test.firebasestorage.app"
+    "project_number": "488603951699",
+    "project_id": "sadeem-a18b8",
+    "storage_bucket": "sadeem-a18b8.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:27346511893:android:c71ee75a95ec4c7ec4c61c",
+        "mobilesdk_app_id": "1:488603951699:android:05e02cf9153217a61c9ca6",
         "android_client_info": {
-          "package_name": "com.test.sadeem.test"
+          "package_name": "com.sadeem.captain"
         }
       },
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyAKNJ_LB5lObBFB9lwZhvjxEFRmvxBF_FE"
+          "current_key": "AIzaSyDs4u6JVJYlu67c7eDWhumPVB59fxJEKFI"
         }
       ],
       "services": {
@@ -26,15 +26,15 @@
     },
     {
       "client_info": {
-        "mobilesdk_app_id": "1:27346511893:android:66daa72251753814c4c61c",
+        "mobilesdk_app_id": "1:488603951699:android:d90981b6b8fae90b1c9ca6",
         "android_client_info": {
-          "package_name": "com.testCompany.sadeem.customer.test"
+          "package_name": "com.sadeem.customer"
         }
       },
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyAKNJ_LB5lObBFB9lwZhvjxEFRmvxBF_FE"
+          "current_key": "AIzaSyDs4u6JVJYlu67c7eDWhumPVB59fxJEKFI"
         }
       ],
       "services": {
@@ -45,91 +45,15 @@
     },
     {
       "client_info": {
-        "mobilesdk_app_id": "1:27346511893:android:841b03d02fd62770c4c61c",
+        "mobilesdk_app_id": "1:488603951699:android:36fc54c9edff27051c9ca6",
         "android_client_info": {
-          "package_name": "com.testCompany.sadeem.driver.test"
+          "package_name": "com.sadeem.restaurant"
         }
       },
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyAKNJ_LB5lObBFB9lwZhvjxEFRmvxBF_FE"
-        }
-      ],
-      "services": {
-        "appinvite_service": {
-          "other_platform_oauth_client": []
-        }
-      }
-    },
-    {
-      "client_info": {
-        "mobilesdk_app_id": "1:27346511893:android:ed87d8b6fe19bfc0c4c61c",
-        "android_client_info": {
-          "package_name": "com.testCompany.sadeem.restaurant.test"
-        }
-      },
-      "oauth_client": [],
-      "api_key": [
-        {
-          "current_key": "AIzaSyAKNJ_LB5lObBFB9lwZhvjxEFRmvxBF_FE"
-        }
-      ],
-      "services": {
-        "appinvite_service": {
-          "other_platform_oauth_client": []
-        }
-      }
-    },
-    {
-      "client_info": {
-        "mobilesdk_app_id": "1:27346511893:android:046efd1b79a6dea4c4c61c",
-        "android_client_info": {
-          "package_name": "ly.com.alsadeem.captain"
-        }
-      },
-      "oauth_client": [],
-      "api_key": [
-        {
-          "current_key": "AIzaSyAKNJ_LB5lObBFB9lwZhvjxEFRmvxBF_FE"
-        }
-      ],
-      "services": {
-        "appinvite_service": {
-          "other_platform_oauth_client": []
-        }
-      }
-    },
-    {
-      "client_info": {
-        "mobilesdk_app_id": "1:27346511893:android:8a782df6ec474bd4c4c61c",
-        "android_client_info": {
-          "package_name": "ly.com.alsadeem.customer"
-        }
-      },
-      "oauth_client": [],
-      "api_key": [
-        {
-          "current_key": "AIzaSyAKNJ_LB5lObBFB9lwZhvjxEFRmvxBF_FE"
-        }
-      ],
-      "services": {
-        "appinvite_service": {
-          "other_platform_oauth_client": []
-        }
-      }
-    },
-    {
-      "client_info": {
-        "mobilesdk_app_id": "1:27346511893:android:dbde1b3c7fe9a2abc4c61c",
-        "android_client_info": {
-          "package_name": "ly.com.alsadeem.restaurant"
-        }
-      },
-      "oauth_client": [],
-      "api_key": [
-        {
-          "current_key": "AIzaSyAKNJ_LB5lObBFB9lwZhvjxEFRmvxBF_FE"
+          "current_key": "AIzaSyDs4u6JVJYlu67c7eDWhumPVB59fxJEKFI"
         }
       ],
       "services": {

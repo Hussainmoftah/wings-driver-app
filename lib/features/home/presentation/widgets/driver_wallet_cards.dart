@@ -52,7 +52,7 @@ class DriverWalletCards extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  owesDriver ? 'مستحق لك من الشركة' : 'المطلوب توريده للشركة',
+                  owesDriver ? 'مستحق لك من الشركة' : 'العهدة',
                   style: TextStyle(fontFamily: 'Tajawal', fontSize: 15, fontWeight: FontWeight.w500, color: p.onNavyMuted),
                 ),
                 Text.rich(
@@ -63,7 +63,7 @@ class DriverWalletCards extends StatelessWidget {
                   style: const TextStyle(fontFamily: 'Tajawal', fontWeight: FontWeight.w800, color: Colors.white, height: 1.25),
                 ),
                 Text(
-                  'حصّلت ${_money(cashCustody)} · أجرك ${_money(earnings)}',
+                  'استلمت ${_money(cashCustody)} · أرباحك ${_money(earnings)}',
                   style: TextStyle(fontFamily: 'Tajawal', fontSize: 15, color: p.onNavyMuted),
                 ),
               ],
@@ -74,7 +74,7 @@ class DriverWalletCards extends StatelessWidget {
             children: [
               Expanded(child: _tile(p, 'توصيلات اليوم', '$todayDeliveries')),
               const SizedBox(width: 12),
-              Expanded(child: _tile(p, 'أجري', '${_money(earnings)} د.ل')),
+              Expanded(child: _tile(p, 'أرباحك', '${_money(earnings)} د.ل')),
             ],
           ),
           if (rewardEnabled && rewardEvery > 0) ...[

@@ -4,7 +4,7 @@ import '../../../../core/network/api_constants.dart';
 import '../../../../core/network/dio_client.dart';
 
 abstract class AuthRemoteDataSource {
-  Future<Map<String, dynamic>> login(String email, String password);
+  Future<Map<String, dynamic>> login(String phone, String password);
 }
 
 class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
@@ -13,11 +13,11 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   AuthRemoteDataSourceImpl({Dio? dio}) : _dio = dio ?? DioClient().dio;
 
   @override
-  Future<Map<String, dynamic>> login(String email, String password) async {
+  Future<Map<String, dynamic>> login(String phone, String password) async {
     try {
       final response = await _dio.post(
         ApiConstants.login,
-        data: {'email': email.trim(), 'password': password},
+        data: {'phone': phone.trim(), 'password': password},
       );
 
       if (response.statusCode == 200 && response.data != null) {
@@ -26,7 +26,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         throw UnauthorizedException(
           message:
               response.data?['message'] ??
-              'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
+              'رقم الهاتف أو كلمة المرور غير صحيحة.',
         );
       } else if (response.statusCode == 403) {
         throw ForbiddenException(
@@ -44,7 +44,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
           throw UnauthorizedException(
             message:
                 e.response?.data?['message'] ??
-                'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
+                'رقم الهاتف أو كلمة المرور غير صحيحة.',
           );
         } else if (e.response?.statusCode == 403) {
           throw ForbiddenException(

@@ -29,7 +29,7 @@ android {
 
     defaultConfig {
         // يطابق تطبيق Android المسجّل في Firebase (google-services.json)
-        applicationId = "ly.com.alsadeem.captain"
+        applicationId = "com.sadeem.captain"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

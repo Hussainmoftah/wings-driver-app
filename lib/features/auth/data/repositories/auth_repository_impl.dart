@@ -13,8 +13,8 @@ class AuthRepositoryImpl implements AuthRepository {
     : _remoteDataSource = remoteDataSource ?? AuthRemoteDataSourceImpl();
 
   @override
-  Future<Map<String, dynamic>> login(String email, String password) async {
-    final data = await _remoteDataSource.login(email, password);
+  Future<Map<String, dynamic>> login(String phone, String password) async {
+    final data = await _remoteDataSource.login(phone, password);
 
     final user = data['user'] as Map<String, dynamic>?;
     final role = user?['role'];

@@ -20,14 +20,14 @@ import 'package:wings_driver/features/profile/data/repositories/profile_reposito
 // ==========================================
 
 class FakeAuthRemoteDataSource implements AuthRemoteDataSource {
-  String? lastEmail;
+  String? lastPhone;
   String? lastPassword;
   Map<String, dynamic>? mockResponse;
   Exception? exceptionToThrow;
 
   @override
-  Future<Map<String, dynamic>> login(String email, String password) async {
-    lastEmail = email;
+  Future<Map<String, dynamic>> login(String phone, String password) async {
+    lastPhone = phone;
     lastPassword = password;
     if (exceptionToThrow != null) throw exceptionToThrow!;
     return mockResponse ??
@@ -202,7 +202,7 @@ void main() {
       final fakeDataSource = FakeAuthRemoteDataSource();
       final repository = AuthRepositoryImpl(remoteDataSource: fakeDataSource);
 
-      final result = await repository.login('driver1@wings.ly', 'password');
+      final result = await repository.login('0943802384', 'password');
 
       expect(result['token'], equals('sanctum_driver_token_abc123'));
       expect(await repository.hasValidToken(), isTrue);
@@ -220,7 +220,7 @@ void main() {
       final repository = AuthRepositoryImpl(remoteDataSource: fakeDataSource);
 
       expect(
-        () => repository.login('customer@wings.ly', 'password'),
+        () => repository.login('0912345671', 'password'),
         throwsA(isA<ForbiddenException>()),
       );
       expect(await repository.hasValidToken(), isFalse);

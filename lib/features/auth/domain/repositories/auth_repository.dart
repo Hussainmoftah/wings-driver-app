@@ -1,6 +1,6 @@
 abstract class AuthRepository {
   /// تسجيل الدخول والتحقق من دور السائق وحفظ التوكن
-  Future<Map<String, dynamic>> login(String email, String password);
+  Future<Map<String, dynamic>> login(String phone, String password);
 
   /// تسجيل الخروج وحذف التوكن وتفريغ الجلسة
   Future<void> logout();

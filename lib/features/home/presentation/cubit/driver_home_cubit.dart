@@ -26,6 +26,7 @@ class DriverHomeCubit extends Cubit<DriverHomeState> {
   final DeviceLocationService _locationService;
   Timer? _pollTimer;
   StreamSubscription<Position>? _positionSub;
+  bool _loggingOut = false;
 
   /// وتيرة الإرسال للخادم تتكيّف مع الحالة: السائق المنفّذ لطلب يُتابَع عن قرب
   /// (كل 20 ثانية لأن الزبون يراقبه على الخريطة)، والفاضي يكفيه كل دقيقة ليبقى
@@ -207,6 +208,7 @@ class DriverHomeCubit extends Cubit<DriverHomeState> {
         await stopLocationTracking();
       }
     } on UnauthorizedException {
+      if (_loggingOut) return; // خروج يدوي: الـ 401 متوقع وليس انتهاء جلسة
       debugPrint('🔒 [Driver Session] 401 Unauthorized - Session expired.');
       _pollTimer?.cancel();
       await _authRepository.logout();
@@ -371,6 +373,14 @@ class DriverHomeCubit extends Cubit<DriverHomeState> {
       );
       _lastTelemetryAt = DateTime.now();
     });
+  }
+
+  /// الخروج اليدوي: نوقف التحديث الدوري والتتبع قبل حذف التوكن،
+  /// حتى لا يُفهم رد 401 الذي يأتي بعده كانتهاء جلسة فتظهر رسالة خاطئة في شاشة الدخول.
+  Future<void> beginLogout() async {
+    _loggingOut = true;
+    _pollTimer?.cancel();
+    await stopLocationTracking();
   }
 
   Future<void> stopLocationTracking() async {

@@ -15,7 +15,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>wings_driver</string>
+	<string>SadeemCaptain</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -24,8 +24,18 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>نحتاج الكاميرا لتصوير الطلب في الكيس عند تسليمه للزبون، إثباتاً لتسليمه سليماً.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>نحتاج إلى موقعك حتى والتطبيق في الخلفية لإسناد الطلبات القريبة إليك ومتابعة التوصيل أثناء القيادة.</string>
+	<key>NSLocationAlwaysUsageDescription</key>
+	<string>نحتاج إلى موقعك حتى والتطبيق في الخلفية لإسناد الطلبات القريبة إليك ومتابعة التوصيل أثناء القيادة.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>نحتاج إلى موقعك لعرض مسار التوصيل وإظهار موقعك للزبون أثناء تنفيذ الطلب.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -49,6 +59,10 @@
 	</dict>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+	</array>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>
@@ -65,18 +79,6 @@
 		<string>UIInterfaceOrientationPortraitUpsideDown</string>
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
-	</array>
-	<key>NSCameraUsageDescription</key>
-	<string>نحتاج الكاميرا لتصوير الطلب في الكيس عند تسليمه للزبون، إثباتاً لتسليمه سليماً.</string>
-	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>نحتاج إلى موقعك لعرض مسار التوصيل وإظهار موقعك للزبون أثناء تنفيذ الطلب.</string>
-	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>نحتاج إلى موقعك حتى والتطبيق في الخلفية لإسناد الطلبات القريبة إليك ومتابعة التوصيل أثناء القيادة.</string>
-	<key>NSLocationAlwaysUsageDescription</key>
-	<string>نحتاج إلى موقعك حتى والتطبيق في الخلفية لإسناد الطلبات القريبة إليك ومتابعة التوصيل أثناء القيادة.</string>
-	<key>UIBackgroundModes</key>
-	<array>
-		<string>location</string>
 	</array>
 </dict>
 </plist>
