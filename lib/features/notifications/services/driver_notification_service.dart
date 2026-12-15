@@ -23,10 +23,11 @@ class DriverNotificationService {
     return 0;
   }
 
-  /// جلب قائمة الإشعارات
-  Future<List<DriverNotificationItem>> getNotifications({
+  /// جلب صفحة من الإشعارات، مع رقم آخر صفحة لمعرفة هل بقي المزيد.
+  /// يرجع null عند فشل الطلب، لتفرّق الشاشة بين «لا توجد إشعارات» و«تعذّر التحميل».
+  Future<DriverNotificationsPage?> getNotifications({
     int page = 1,
-    int perPage = 30,
+    int perPage = 20,
     String? category,
   }) async {
     try {
@@ -41,16 +42,22 @@ class DriverNotificationService {
       );
       if (response.statusCode == 200 && response.data != null) {
         final List list = response.data['data'] ?? [];
-        return list
-            .map((item) => DriverNotificationItem.fromJson(item))
-            .toList();
+        final meta = response.data['meta'];
+        return DriverNotificationsPage(
+          items: list
+              .map((item) => DriverNotificationItem.fromJson(item))
+              .toList(),
+          currentPage: (meta?['current_page'] as num?)?.toInt() ?? page,
+          lastPage: (meta?['last_page'] as num?)?.toInt() ?? page,
+          unreadCount: (response.data['unread_count'] as num?)?.toInt() ?? 0,
+        );
       }
     } catch (e) {
       debugPrint(
         '⚠️ [DriverNotificationService] Error fetching notifications: $e',
       );
     }
-    return [];
+    return null;
   }
 
   /// تعليم إشعار كمقروء

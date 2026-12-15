@@ -15,9 +15,18 @@ class DriverNotificationsScreen extends StatefulWidget {
 class _DriverNotificationsScreenState extends State<DriverNotificationsScreen> {
   final DriverNotificationService _notificationService =
       DriverNotificationService();
+  final ScrollController _scrollController = ScrollController();
   List<DriverNotificationItem> _notifications = [];
   bool _isLoading = true;
+  bool _isLoadingMore = false;
+  bool _loadFailed = false;
+  bool _hasMore = false;
+  int _page = 1;
+  int _unreadCount = 0;
   String _selectedCategory = 'all';
+
+  /// يزيد مع كل تحميل من الأول، فيُهمل رد طلب قديم وصل بعد تغيير الفلتر
+  int _loadGeneration = 0;
 
   final List<Map<String, String>> _categories = [
     {'id': 'all', 'title': 'الكل 🔔'},
@@ -29,20 +38,82 @@ class _DriverNotificationsScreenState extends State<DriverNotificationsScreen> {
   @override
   void initState() {
     super.initState();
+    _scrollController.addListener(_onScroll);
     _loadNotifications();
   }
 
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    if (position.pixels >= position.maxScrollExtent - 300) {
+      _loadMore();
+    }
+  }
+
+  /// تحميل الصفحة الأولى للفلتر الحالي (عند الفتح وتغيير الفلتر والسحب للتحديث)
   Future<void> _loadNotifications() async {
-    setState(() => _isLoading = true);
-    final list = await _notificationService.getNotifications(
+    final generation = ++_loadGeneration;
+    setState(() {
+      _isLoading = _notifications.isEmpty || _loadFailed;
+      _loadFailed = false;
+      _isLoadingMore = false;
+    });
+    final page = await _notificationService.getNotifications(
       category: _selectedCategory,
     );
-    if (mounted) {
-      setState(() {
-        _notifications = list;
-        _isLoading = false;
-      });
-    }
+    if (!mounted || generation != _loadGeneration) return;
+    setState(() {
+      _isLoading = false;
+      if (page == null) {
+        _loadFailed = _notifications.isEmpty;
+        return;
+      }
+      _notifications = page.items;
+      _page = page.currentPage;
+      _hasMore = page.hasMore;
+      _unreadCount = page.unreadCount;
+    });
+  }
+
+  Future<void> _loadMore() async {
+    if (_isLoading || _isLoadingMore || !_hasMore) return;
+    final generation = _loadGeneration;
+    setState(() => _isLoadingMore = true);
+    final page = await _notificationService.getNotifications(
+      page: _page + 1,
+      category: _selectedCategory,
+    );
+    if (!mounted || generation != _loadGeneration) return;
+    setState(() {
+      _isLoadingMore = false;
+      if (page == null) return; // يحاول مرة أخرى مع التمرير التالي
+      // إشعار جديد يصل أثناء التصفح يزيح الصفحات، فلا نكرر ما عندنا
+      final known = _notifications.map((n) => n.id).toSet();
+      _notifications = [
+        ..._notifications,
+        ...page.items.where((n) => !known.contains(n.id)),
+      ];
+      _page = page.currentPage;
+      _hasMore = page.hasMore;
+      _unreadCount = page.unreadCount;
+    });
+  }
+
+  void _selectCategory(String category) {
+    if (category == _selectedCategory) return;
+    setState(() {
+      _selectedCategory = category;
+      _notifications = [];
+      _hasMore = false;
+    });
+    if (_scrollController.hasClients) _scrollController.jumpTo(0);
+    _loadNotifications();
   }
 
   Future<void> _markAllAsRead() async {
@@ -52,6 +123,7 @@ class _DriverNotificationsScreenState extends State<DriverNotificationsScreen> {
         _notifications = _notifications
             .map((n) => n.copyWith(isRead: true))
             .toList();
+        _unreadCount = 0;
       });
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -69,8 +141,8 @@ class _DriverNotificationsScreenState extends State<DriverNotificationsScreen> {
 
   Future<void> _onNotificationTap(DriverNotificationItem item) async {
     if (!item.isRead) {
-      await _notificationService.markAsRead(item.id);
-      if (mounted) {
+      final marked = await _notificationService.markAsRead(item.id);
+      if (marked && mounted) {
         setState(() {
           final index = _notifications.indexWhere((n) => n.id == item.id);
           if (index != -1) {
@@ -78,6 +150,7 @@ class _DriverNotificationsScreenState extends State<DriverNotificationsScreen> {
               isRead: true,
             );
           }
+          if (_unreadCount > 0) _unreadCount--;
         });
       }
     }
@@ -227,7 +300,7 @@ class _DriverNotificationsScreenState extends State<DriverNotificationsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final unreadCount = _notifications.where((n) => !n.isRead).length;
+    final unreadCount = _unreadCount;
 
     return Scaffold(
       backgroundColor: context.sc.surfaceMuted,
@@ -275,7 +348,7 @@ class _DriverNotificationsScreenState extends State<DriverNotificationsScreen> {
           ],
         ),
         actions: [
-          if (_notifications.any((n) => !n.isRead))
+          if (unreadCount > 0)
             TextButton.icon(
               onPressed: _markAllAsRead,
               icon: const Icon(
@@ -329,10 +402,7 @@ class _DriverNotificationsScreenState extends State<DriverNotificationsScreen> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       onSelected: (selected) {
-                        if (selected) {
-                          setState(() => _selectedCategory = cat['id']!);
-                          _loadNotifications();
-                        }
+                        if (selected) _selectCategory(cat['id']!);
                       },
                     ),
                   );
@@ -351,13 +421,44 @@ class _DriverNotificationsScreenState extends State<DriverNotificationsScreen> {
                     onRefresh: _loadNotifications,
                     color: AppColors.primary,
                     child: _notifications.isEmpty
-                        ? _buildEmptyState()
+                        // قابل للسحب حتى وهو فاضي، عشان السحب للتحديث يشتغل
+                        ? LayoutBuilder(
+                            builder: (ctx, constraints) =>
+                                SingleChildScrollView(
+                                  physics:
+                                      const AlwaysScrollableScrollPhysics(),
+                                  child: SizedBox(
+                                    height: constraints.maxHeight,
+                                    child: _loadFailed
+                                        ? _buildErrorState()
+                                        : _buildEmptyState(),
+                                  ),
+                                ),
+                          )
                         : ListView.separated(
+                            controller: _scrollController,
+                            physics: const AlwaysScrollableScrollPhysics(),
                             padding: const EdgeInsets.all(16),
-                            itemCount: _notifications.length,
+                            itemCount:
+                                _notifications.length + (_hasMore ? 1 : 0),
                             separatorBuilder: (ctx, i) =>
                                 const SizedBox(height: 10),
                             itemBuilder: (ctx, i) {
+                              if (i >= _notifications.length) {
+                                return const Padding(
+                                  padding: EdgeInsets.symmetric(vertical: 12),
+                                  child: Center(
+                                    child: SizedBox(
+                                      width: 24,
+                                      height: 24,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2.5,
+                                        color: AppColors.primary,
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }
                               final item = _notifications[i];
                               return _buildNotificationCard(item);
                             },
@@ -467,6 +568,49 @@ class _DriverNotificationsScreenState extends State<DriverNotificationsScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildErrorState() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.wifi_off_rounded,
+            size: 48,
+            color: context.sc.textDisabled,
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'تعذّر تحميل الإشعارات',
+            style: TextStyle(
+              fontFamily: 'Tajawal',
+              fontWeight: FontWeight.bold,
+              fontSize: 16,
+              color: context.sc.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'تأكد من الاتصال بالإنترنت وحاول مرة أخرى.',
+            style: TextStyle(
+              fontFamily: 'Tajawal',
+              fontSize: 12,
+              color: context.sc.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 16),
+          OutlinedButton.icon(
+            onPressed: _loadNotifications,
+            icon: const Icon(Icons.refresh_rounded, size: 18),
+            label: const Text(
+              'إعادة المحاولة',
+              style: TextStyle(fontFamily: 'Tajawal'),
+            ),
+          ),
+        ],
       ),
     );
   }

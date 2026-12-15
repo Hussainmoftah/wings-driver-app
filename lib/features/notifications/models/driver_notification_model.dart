@@ -1,3 +1,22 @@
+/// صفحة واحدة من قائمة الإشعارات كما يرجعها السيرفر.
+class DriverNotificationsPage {
+  final List<DriverNotificationItem> items;
+  final int currentPage;
+  final int lastPage;
+
+  /// عدد غير المقروء في كل الفئات، وليس في الفلتر الحالي فقط
+  final int unreadCount;
+
+  DriverNotificationsPage({
+    required this.items,
+    required this.currentPage,
+    required this.lastPage,
+    required this.unreadCount,
+  });
+
+  bool get hasMore => currentPage < lastPage;
+}
+
 class DriverNotificationItem {
   final int id;
   final String title;
