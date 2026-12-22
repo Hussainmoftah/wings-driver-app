@@ -72,7 +72,8 @@ class _ActiveDeliveryCardState extends State<ActiveDeliveryCard> {
                 _chip('عدة مطاعم', p.navySoft, p.navyInk),
               ],
               const Spacer(),
-              Text('أرباحك ${_money(o.deliveryFee)} د.ل', style: _t(15, p.successText, weight: FontWeight.w700)),
+              if (o.driverEarning != null)
+                Text('أرباحك ${_money(o.driverEarning!)} د.ل', style: _t(15, p.successText, weight: FontWeight.w700)),
             ],
           ),
           const SizedBox(height: 12),

@@ -68,6 +68,9 @@ class DriverOrderModel {
   final String status;
   final double subtotal;
   final double deliveryFee;
+
+  /// نصيب السائق من رسوم التوصيل، يجمّده الخادم عند الإسناد (null من خادم أقدم)
+  final double? driverEarning;
   final double discount;
   final double total;
 
@@ -100,6 +103,7 @@ class DriverOrderModel {
     required this.status,
     required this.subtotal,
     required this.deliveryFee,
+    this.driverEarning,
     this.discount = 0.0,
     required this.total,
     this.paymentMethod,
@@ -211,6 +215,7 @@ class DriverOrderModel {
       status: json['status'] ?? 'pending',
       subtotal: parseNum(json['subtotal']),
       deliveryFee: parseNum(json['delivery_fee']),
+      driverEarning: parseOptionalNum(json['driver_earning']),
       discount: parseNum(json['discount']),
       total: parseNum(json['total']),
       paymentMethod: json['payment_method']?.toString(),

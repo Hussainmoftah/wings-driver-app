@@ -484,7 +484,7 @@ class DriverHomeCubit extends Cubit<DriverHomeState> {
         state.copyWith(
           clearActiveOrder: true,
           todayEarnings:
-              state.todayEarnings + (state.activeOrder?.deliveryFee ?? 10.0),
+              state.todayEarnings + (state.activeOrder?.driverEarning ?? 0.0),
           completedOrdersCount: state.completedOrdersCount + 1,
           isUpdatingStatus: false,
         ),
@@ -497,6 +497,7 @@ class DriverHomeCubit extends Cubit<DriverHomeState> {
         status: newStatus,
         subtotal: state.activeOrder?.subtotal ?? 0.0,
         deliveryFee: state.activeOrder?.deliveryFee ?? 10.0,
+        driverEarning: state.activeOrder?.driverEarning,
         total: state.activeOrder?.total ?? 0.0,
         paymentMethod: state.activeOrder?.paymentMethod,
         amountToCollect: state.activeOrder?.amountToCollect ?? 0.0,
