@@ -343,7 +343,7 @@ class _PickupCountSheetState extends State<PickupCountSheet> {
               ),
             ),
             child: Text(
-              'أبلغ عن النقص وانطلق',
+              'أبلغ عن النقص',
               style: _t(16, AppColors.busyOrange, weight: FontWeight.w800),
             ),
           ),

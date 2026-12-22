@@ -480,7 +480,7 @@ class _DriverNotificationsScreenState extends State<DriverNotificationsScreen> {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: item.isRead ? Colors.white : SColors.slate50,
+          color: item.isRead ? context.sc.surface : context.sc.surfaceMuted,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: item.isRead

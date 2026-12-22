@@ -113,6 +113,7 @@ class FakeOrdersRemoteDataSource implements OrdersRemoteDataSource {
               'status': 'ready',
               'subtotal': '45.00',
               'delivery_fee': '10.00',
+              'driver_earning': '5.00',
               'total': '55.00',
               'customer': {'name': 'Ali Customer', 'phone': '0911111111', 'address': 'Tripoli City Center', 'latitude': 32.8872, 'longitude': 13.1913},
               'delivery_address': {'title': 'Tripoli City Center', 'street': 'Main St', 'latitude': 32.8872, 'longitude': 13.1913},
@@ -482,7 +483,8 @@ void main() {
       await cubit.updateOrderStatus('delivered', 101);
 
       expect(cubit.state.activeOrder, isNull);
-      expect(cubit.state.todayEarnings, equals(initialEarnings + 10.0));
+      // نصيب الكابتن (5) وليس رسوم التوصيل كاملة (10)
+      expect(cubit.state.todayEarnings, equals(initialEarnings + 5.0));
       expect(cubit.state.completedOrdersCount, equals(initialCount + 1));
 
       await cubit.close();
