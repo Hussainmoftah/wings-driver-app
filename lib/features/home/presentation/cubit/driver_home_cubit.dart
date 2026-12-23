@@ -31,9 +31,8 @@ class DriverHomeCubit extends Cubit<DriverHomeState> {
   /// سبب منع الموقع على الجهاز (GPS مطفأ، إذن مرفوض)، وبداية التتبع لمهلة التقاط أول إشارة
   LocationUnavailableReason? _gpsBlocked;
   DateTime? _trackingStartedAt;
-  bool _approximating = false;
 
-  /// مهلة التقاط أول موقع قبل التنبيه ثم طلب موقع تقريبي من الشبكة
+  /// مهلة التقاط أول موقع قبل التنبيه بأن الموقع لا يصل
   static const Duration _firstFixGrace = Duration(seconds: 45);
 
   /// وتيرة الإرسال للخادم تتكيّف مع الحالة: السائق المنفّذ لطلب يُتابَع عن قرب
@@ -367,11 +366,6 @@ class DriverHomeCubit extends Cubit<DriverHomeState> {
     _heartbeatTimer = Timer.periodic(_heartbeatTick, (_) {
       if (isClosed || state.profile?.isOnline != true) return;
       _refreshLocationWarning();
-      // الـ GPS لم يلتقط إشارة بعد المهلة: موقع تقريبي من الشبكة خير من لا شيء
-      if (state.driverLat == null) {
-        unawaited(_tryApproximateFix());
-        return;
-      }
       // لا نرسل إلا إذا مرّ الفاصل المطلوب منذ آخر إرسال (حركةً كان أو نبضة).
       if (_lastTelemetryAt != null &&
           DateTime.now().difference(_lastTelemetryAt!) < _telemetryInterval) {
@@ -412,18 +406,6 @@ class DriverHomeCubit extends Cubit<DriverHomeState> {
     _trackingStartedAt = null;
   }
 
-  Future<void> _tryApproximateFix() async {
-    final started = _trackingStartedAt;
-    if (_approximating || started == null || DateTime.now().difference(started) < _firstFixGrace) return;
-    _approximating = true;
-    try {
-      final position = await _locationService.approximate();
-      if (position != null && !isClosed && state.driverLat == null) _emitPosition(position);
-    } finally {
-      _approximating = false;
-    }
-  }
-
   /// التنبيه مبني على الحقيقة: سبب من الجهاز، أو الخادم يقول إن آخر موقع وصله أقدم من مدة التوزيع.
   void _refreshLocationWarning() {
     if (isClosed) return;
@@ -441,6 +423,8 @@ class DriverHomeCubit extends Cubit<DriverHomeState> {
       case LocationUnavailableReason.permissionDenied:
       case LocationUnavailableReason.permissionDeniedForever:
         return 'إذن الموقع مرفوض: اسمح لسديم كابتن بالموقع من الإعدادات حتى تصلك الطلبات';
+      case LocationUnavailableReason.approximateOnly:
+        return 'الموقع الدقيق مطفأ: فعّل «الموقع الدقيق» لسديم كابتن من الإعدادات حتى تصلك الطلبات';
       case LocationUnavailableReason.unsupportedPlatform:
         return 'تعذّر تشغيل الموقع على هذا الهاتف، فلن تصلك طلبات';
       case null:

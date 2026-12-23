@@ -8,6 +8,9 @@ enum LocationUnavailableReason {
   permissionDenied,
   permissionDeniedForever,
 
+  /// الإذن «موقع تقريبي» فقط (أندرويد 12+ و iOS 14+): قد يبعد كيلومترات، فلا يُرسل للتوزيع
+  approximateOnly,
+
   /// لا توجد إضافة موقع على هذه المنصة (مثل بيئة الاختبار أو سطح المكتب).
   unsupportedPlatform,
 }
@@ -31,12 +34,17 @@ class DeviceLocationService {
         permission = await Geolocator.requestPermission();
       }
 
-      return switch (permission) {
+      final blocked = switch (permission) {
         LocationPermission.denied => LocationUnavailableReason.permissionDenied,
         LocationPermission.deniedForever =>
           LocationUnavailableReason.permissionDeniedForever,
         _ => null,
       };
+      if (blocked != null) return blocked;
+
+      return await Geolocator.getLocationAccuracy() == LocationAccuracyStatus.reduced
+          ? LocationUnavailableReason.approximateOnly
+          : null;
     } on MissingPluginException catch (e) {
       debugPrint('DeviceLocationService: no platform implementation ($e)');
       return LocationUnavailableReason.unsupportedPlatform;
@@ -91,21 +99,6 @@ class DeviceLocationService {
           accuracy: LocationAccuracy.high,
           distanceFilter: distanceFilterMeters,
         );
-    }
-  }
-
-  /// موقع تقريبي من الشبكة (أبراج/واي فاي) حين لا يلتقط الـ GPS إشارة، مثل داخل المباني.
-  Future<Position?> approximate() async {
-    try {
-      return await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.low,
-          timeLimit: Duration(seconds: 20),
-        ),
-      );
-    } catch (e) {
-      debugPrint('DeviceLocationService.approximate failed: $e');
-      return null;
     }
   }
 

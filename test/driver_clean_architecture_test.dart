@@ -526,6 +526,21 @@ void main() {
       await cubit.close();
     });
 
+    test("إذن «الموقع التقريبي» لا يُرسل موقعاً ويطلب الموقع الدقيق", () async {
+      final locationSource = FakeLocationRemoteDataSource();
+      final cubit = DriverHomeCubit(
+        profileRepository: ProfileRepositoryImpl(remoteDataSource: FakeProfileRemoteDataSource()),
+        ordersRepository: OrdersRepositoryImpl(remoteDataSource: FakeOrdersRemoteDataSource()),
+        authRepository: AuthRepositoryImpl(remoteDataSource: FakeAuthRemoteDataSource()),
+        locationRepository: LocationRepositoryImpl(remoteDataSource: locationSource),
+        locationService: FakeDeviceLocationService(blocked: LocationUnavailableReason.approximateOnly),
+      );
+      await cubit.loadHomeData();
+      expect(cubit.state.locationWarning, contains('الموقع الدقيق مطفأ'));
+      expect(locationSource.callCount, equals(0));
+      await cubit.close();
+    });
+
     test("المندوب غير المتصل لا يرى تنبيه الموقع", () async {
       final cubit = DriverHomeCubit(
         profileRepository: ProfileRepositoryImpl(remoteDataSource: FakeProfileRemoteDataSource()),
