@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:wings_driver/features/location/data/services/device_location_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wings_driver/core/errors/exceptions.dart';
 import 'package:wings_driver/core/network/api_constants.dart';
@@ -159,6 +161,21 @@ class FakeOrdersRemoteDataSource implements OrdersRemoteDataSource {
     if (exceptionToThrow != null) throw exceptionToThrow!;
     return {'status': 'success', 'message': 'تم تحديث الحالة بنجاح'};
   }
+}
+
+/// جهاز بلا بثّ حقيقي: نتحكم في جاهزية الموقع فقط
+class FakeDeviceLocationService extends DeviceLocationService {
+  LocationUnavailableReason? blocked;
+  FakeDeviceLocationService({this.blocked});
+
+  @override
+  Future<LocationUnavailableReason?> ensureReady() async => blocked;
+
+  @override
+  Future<Position?> lastKnown() async => null;
+
+  @override
+  Stream<Position> watchPosition({int distanceFilterMeters = 10}) => const Stream.empty();
 }
 
 class FakeLocationRemoteDataSource implements LocationRemoteDataSource {
@@ -491,6 +508,38 @@ void main() {
     });
   });
   group("قفل العهدة وإثبات الاستلام", () {
+    test("الـ GPS المطفأ يظهر للمندوب بدل «جاهز لاستقبال الطلبات»، ويختفي حين يعمل", () async {
+      final device = FakeDeviceLocationService(blocked: LocationUnavailableReason.serviceDisabled);
+      final cubit = DriverHomeCubit(
+        profileRepository: ProfileRepositoryImpl(remoteDataSource: FakeProfileRemoteDataSource()),
+        ordersRepository: OrdersRepositoryImpl(remoteDataSource: FakeOrdersRemoteDataSource()),
+        authRepository: AuthRepositoryImpl(remoteDataSource: FakeAuthRemoteDataSource()),
+        locationService: device,
+      );
+      await cubit.loadHomeData();
+      expect(cubit.state.locationWarning, contains('الـ GPS مطفأ'));
+
+      device.blocked = null;
+      await cubit.refreshHome();
+      // الخادم في البيانات الوهمية يقول إن الموقع حديث: لا تنبيه
+      expect(cubit.state.locationWarning, isNull);
+      await cubit.close();
+    });
+
+    test("المندوب غير المتصل لا يرى تنبيه الموقع", () async {
+      final cubit = DriverHomeCubit(
+        profileRepository: ProfileRepositoryImpl(remoteDataSource: FakeProfileRemoteDataSource()),
+        ordersRepository: OrdersRepositoryImpl(remoteDataSource: FakeOrdersRemoteDataSource()),
+        authRepository: AuthRepositoryImpl(remoteDataSource: FakeAuthRemoteDataSource()),
+        locationService: FakeDeviceLocationService(blocked: LocationUnavailableReason.permissionDenied),
+      );
+      await cubit.loadHomeData();
+      expect(cubit.state.locationWarning, contains('إذن الموقع مرفوض'));
+      await cubit.toggleDuty(false);
+      expect(cubit.state.locationWarning, isNull);
+      await cubit.close();
+    });
+
     test("المندوب الموقوف بسبب العهدة لا يظهر متصلاً ويرى السبب", () async {
       final profileSource = FakeProfileRemoteDataSource();
       final cubit = DriverHomeCubit(

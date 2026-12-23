@@ -28,6 +28,14 @@ class DriverHomeCubit extends Cubit<DriverHomeState> {
   StreamSubscription<Position>? _positionSub;
   bool _loggingOut = false;
 
+  /// سبب منع الموقع على الجهاز (GPS مطفأ، إذن مرفوض)، وبداية التتبع لمهلة التقاط أول إشارة
+  LocationUnavailableReason? _gpsBlocked;
+  DateTime? _trackingStartedAt;
+  bool _approximating = false;
+
+  /// مهلة التقاط أول موقع قبل التنبيه ثم طلب موقع تقريبي من الشبكة
+  static const Duration _firstFixGrace = Duration(seconds: 45);
+
   /// وتيرة الإرسال للخادم تتكيّف مع الحالة: السائق المنفّذ لطلب يُتابَع عن قرب
   /// (كل 20 ثانية لأن الزبون يراقبه على الخريطة)، والفاضي يكفيه كل دقيقة ليبقى
   /// ضمن ترشيح الطلبات (عتبة الخادم 5 دقائق). هذا يخفّف الحمل كثيرًا مع آلاف السائقين.
@@ -207,6 +215,7 @@ class DriverHomeCubit extends Cubit<DriverHomeState> {
         _pollTimer?.cancel();
         await stopLocationTracking();
       }
+      _refreshLocationWarning();
     } on UnauthorizedException {
       if (_loggingOut) return; // خروج يدوي: الـ 401 متوقع وليس انتهاء جلسة
       debugPrint('🔒 [Driver Session] 401 Unauthorized - Session expired.');
@@ -289,6 +298,7 @@ class DriverHomeCubit extends Cubit<DriverHomeState> {
         _pollTimer?.cancel();
         await stopLocationTracking();
       }
+      _refreshLocationWarning();
     } on NetworkException catch (e) {
       debugPrint('⚠️ [Driver Duty Toggle] Network error: $e');
       final targetStatus = isOnline ? 'online' : 'offline';
@@ -305,6 +315,7 @@ class DriverHomeCubit extends Cubit<DriverHomeState> {
       } else {
         _pollTimer?.cancel();
       }
+      _refreshLocationWarning();
     } catch (e) {
       // الخادم رفض (مثلاً حسابه موقوف بسبب عهدة الكاش): لا يظهر متصلاً وهو لن يستلم طلبات
       debugPrint('⚠️ [Driver Duty Toggle] Rejected: $e');
@@ -329,10 +340,13 @@ class DriverHomeCubit extends Cubit<DriverHomeState> {
       debugPrint('📍 [Driver GPS] could not start tracking: $e\n$st');
       return;
     }
+    _gpsBlocked = blocked;
     if (blocked != null) {
       debugPrint('📍 [Driver GPS] tracking unavailable: $blocked');
+      _refreshLocationWarning();
       return;
     }
+    _trackingStartedAt ??= DateTime.now();
 
     // اعرض آخر موقع معروف ريثما تصل أول قراءة من البث.
     final seed = await _locationService.lastKnown();
@@ -352,6 +366,12 @@ class DriverHomeCubit extends Cubit<DriverHomeState> {
     _heartbeatTimer?.cancel();
     _heartbeatTimer = Timer.periodic(_heartbeatTick, (_) {
       if (isClosed || state.profile?.isOnline != true) return;
+      _refreshLocationWarning();
+      // الـ GPS لم يلتقط إشارة بعد المهلة: موقع تقريبي من الشبكة خير من لا شيء
+      if (state.driverLat == null) {
+        unawaited(_tryApproximateFix());
+        return;
+      }
       // لا نرسل إلا إذا مرّ الفاصل المطلوب منذ آخر إرسال (حركةً كان أو نبضة).
       if (_lastTelemetryAt != null &&
           DateTime.now().difference(_lastTelemetryAt!) < _telemetryInterval) {
@@ -389,6 +409,50 @@ class DriverHomeCubit extends Cubit<DriverHomeState> {
     _heartbeatTimer?.cancel();
     _heartbeatTimer = null;
     _lastTelemetryAt = null;
+    _trackingStartedAt = null;
+  }
+
+  Future<void> _tryApproximateFix() async {
+    final started = _trackingStartedAt;
+    if (_approximating || started == null || DateTime.now().difference(started) < _firstFixGrace) return;
+    _approximating = true;
+    try {
+      final position = await _locationService.approximate();
+      if (position != null && !isClosed && state.driverLat == null) _emitPosition(position);
+    } finally {
+      _approximating = false;
+    }
+  }
+
+  /// التنبيه مبني على الحقيقة: سبب من الجهاز، أو الخادم يقول إن آخر موقع وصله أقدم من مدة التوزيع.
+  void _refreshLocationWarning() {
+    if (isClosed) return;
+    final warning = _locationWarning();
+    if (warning == state.locationWarning) return;
+    emit(warning == null ? state.copyWith(clearLocationWarning: true) : state.copyWith(locationWarning: warning));
+  }
+
+  String? _locationWarning() {
+    final profile = state.profile;
+    if (profile == null || !profile.isOnline) return null;
+    switch (_gpsBlocked) {
+      case LocationUnavailableReason.serviceDisabled:
+        return 'الـ GPS مطفأ: شغّله حتى تصلك الطلبات';
+      case LocationUnavailableReason.permissionDenied:
+      case LocationUnavailableReason.permissionDeniedForever:
+        return 'إذن الموقع مرفوض: اسمح لسديم كابتن بالموقع من الإعدادات حتى تصلك الطلبات';
+      case LocationUnavailableReason.unsupportedPlatform:
+        return 'تعذّر تشغيل الموقع على هذا الهاتف، فلن تصلك طلبات';
+      case null:
+        break;
+    }
+    if (profile.isLocationFresh) return null;
+    // بعد الاتصال مباشرة لم يصل أول موقع بعد: لا ننبّه قبل انتهاء المهلة
+    final started = _trackingStartedAt;
+    if (started == null || DateTime.now().difference(started) < _firstFixGrace) return null;
+    return state.driverLat == null
+        ? 'هاتفك لم يحدد موقعك بعد: اقترب من نافذة أو مكان مفتوح. لن تصلك طلبات حتى يصل موقعك'
+        : 'موقعك لا يصل للخادم، فلن تصلك طلبات حتى يصل. تأكد من اتصال الإنترنت';
   }
 
   void _emitPosition(Position position, {bool sendToServer = true}) {

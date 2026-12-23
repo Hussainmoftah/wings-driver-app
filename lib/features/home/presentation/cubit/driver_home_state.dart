@@ -36,6 +36,9 @@ class DriverHomeState extends Equatable {
   final double? driverLng;
   final double? driverHeading;
 
+  /// سبب عدم وصول موقع المندوب للخادم وهو متصل، فلا تُسند له طلبات؛ null إن كان موقعه يصل
+  final String? locationWarning;
+
   const DriverHomeState({
     this.status = DriverHomeStatus.initial,
     this.profile,
@@ -61,6 +64,7 @@ class DriverHomeState extends Equatable {
     this.driverLat,
     this.driverLng,
     this.driverHeading,
+    this.locationWarning,
   });
 
   bool get isOnline => profile?.isOnline ?? false;
@@ -92,6 +96,8 @@ class DriverHomeState extends Equatable {
     double? driverLat,
     double? driverLng,
     double? driverHeading,
+    String? locationWarning,
+    bool clearLocationWarning = false,
   }) {
     return DriverHomeState(
       status: status ?? this.status,
@@ -120,6 +126,7 @@ class DriverHomeState extends Equatable {
       driverLat: driverLat ?? this.driverLat,
       driverLng: driverLng ?? this.driverLng,
       driverHeading: driverHeading ?? this.driverHeading,
+      locationWarning: clearLocationWarning ? null : (locationWarning ?? this.locationWarning),
     );
   }
 
@@ -149,5 +156,6 @@ class DriverHomeState extends Equatable {
     driverLat,
     driverLng,
     driverHeading,
+    locationWarning,
   ];
 }

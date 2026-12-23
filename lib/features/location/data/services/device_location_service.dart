@@ -94,6 +94,21 @@ class DeviceLocationService {
     }
   }
 
+  /// موقع تقريبي من الشبكة (أبراج/واي فاي) حين لا يلتقط الـ GPS إشارة، مثل داخل المباني.
+  Future<Position?> approximate() async {
+    try {
+      return await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.low,
+          timeLimit: Duration(seconds: 20),
+        ),
+      );
+    } catch (e) {
+      debugPrint('DeviceLocationService.approximate failed: $e');
+      return null;
+    }
+  }
+
   /// آخر موقع معروف، لعرض شيء فوري قبل وصول أول تحديث من البث.
   Future<Position?> lastKnown() async {
     try {

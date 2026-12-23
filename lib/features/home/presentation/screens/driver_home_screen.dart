@@ -603,11 +603,17 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                   ),
                 ),
                 Text(
-                  isOnline
-                      ? '🟢 متصل • جاهز لاستقبال أقرب الطلبات'
-                      : '🔴 غير متصل بالشبكة',
+                  !isOnline
+                      ? '🔴 غير متصل بالشبكة'
+                      : state.locationWarning != null
+                      ? '⚠️ ${state.locationWarning}'
+                      : '🟢 متصل • جاهز لاستقبال أقرب الطلبات',
                   style: TextStyle(
-                    color: isOnline ? SColors.emerald600 : SColors.red600,
+                    color: !isOnline
+                        ? SColors.red600
+                        : state.locationWarning != null
+                        ? SColors.amber600
+                        : SColors.emerald600,
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                     fontFamily: 'Tajawal',
